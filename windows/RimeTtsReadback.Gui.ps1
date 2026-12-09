@@ -20,7 +20,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$script:AppVersion = '1.1.1'
+$script:AppVersion = '1.2.0'
 $script:RepoUrl    = 'https://github.com/Gray-Chan-sh/rime-tts-readback'
 
 # ---------------------------------------------------------------- paths / state

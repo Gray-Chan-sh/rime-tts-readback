@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 REPO_URL = "https://github.com/Gray-Chan-sh/rime-tts-readback"
 
 # First character of a queue file that is *not* text to read: rime.lua writes it

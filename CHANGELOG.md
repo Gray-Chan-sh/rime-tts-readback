@@ -1,6 +1,6 @@
 # Changelog
 
-## 未发布
+## 1.2.0 — 2026-12-09
 
 ### 三端
 
@@ -20,6 +20,12 @@
 - Linux：提示音优先 `paplay` / `pw-play` / `aplay` / `canberra-gtk-play` / `play`，
   都没有时只写日志。
 - 三端控制面板都加了「朗读标点名称」「空码只响提示音」两个开关。
+
+### 下载
+
+- Windows：`RimeTtsReadback-1.2.0.exe`
+- macOS：`rime-tts-readback-1.2.0.dmg`
+- Linux：`rime-tts-readback-1.2.0-x86_64.AppImage`
 
 ## 1.1.1 — 2026-10-27
 
