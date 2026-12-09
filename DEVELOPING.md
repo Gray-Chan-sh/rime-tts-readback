@@ -168,7 +168,7 @@ CI（`.github/workflows/build.yml`）：
 - Windows：用 `[Parser]::ParseFile` 解析**所有** `.ps1`（不执行；朗读器需要真实桌面会话），
   然后打 zip/exe。
 - macOS：`macos-14` 上编译，跑 `--status`、`--help` 和 `sh -n` 检查。
-- Linux：`ubuntu-latest` + Python 3.8，跑 `py_compile`、45 个 `unittest`、CLI 自检，
+- Linux：`ubuntu-24.04` + Python 3.8，跑 `py_compile`、54 个 `unittest`、CLI 自检，
   以及 `install.sh` / `uninstall.sh` 的临时目录冒烟测试。
 
 本机（macOS）没有 PowerShell/Windows，Windows 侧改动只能做语法级保证；Linux 侧可在 WSL

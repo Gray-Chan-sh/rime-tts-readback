@@ -524,8 +524,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-exe.ps1       # dist\RimeTt
 
 CI: `.github/workflows/build.yml` builds the Windows zip + exe on every push to `main`, compiles
 the macOS binaries on `macos-14`, runs Linux `py_compile`, unit tests plus CLI/install smoke tests
-on `ubuntu-latest`, uploads the artifacts, and — for `v*` tags — attaches the Windows assets to
-the GitHub release.
+on `ubuntu-24.04` (Python 3.8), uploads the artifacts, and — for `v*` tags — attaches the
+assets for all three platforms to the GitHub release.
 
 ## License
 

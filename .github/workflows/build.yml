@@ -154,7 +154,10 @@ jobs:
           if-no-files-found: error
 
   linux:
-    runs-on: ubuntu-latest
+    # Python 3.8 is the documented minimum and still has a prebuilt image for
+    # 24.04. Do not use ubuntu-latest: it moved to 26.04, where setup-python has
+    # no 3.8 build and the job fails before running any tests.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout

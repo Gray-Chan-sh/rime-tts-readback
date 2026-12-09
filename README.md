@@ -440,8 +440,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-exe.ps1       # dist\RimeTt
   macOS 的二进制不签名，随源码分发、由用户本地编译。
 
 CI：`.github/workflows/build.yml` 在每次推送到 `main` 时构建 Windows 的 zip + exe，在 `macos-14`
-上编译检查 macOS 二进制，并在 `ubuntu-latest` 上做 Linux 的 `py_compile`、单元测试、CLI 与
-安装/卸载冒烟测试；对 `v*` 标签，还会把 Windows 产物挂到对应的 GitHub Release。
+上编译检查 macOS 二进制，并在 `ubuntu-24.04`（Python 3.8）上做 Linux 的 `py_compile`、单元测试、
+CLI 与安装/卸载冒烟测试；对 `v*` 标签，还会把三端产物挂到对应的 GitHub Release。
 
 ## 许可证
 
