@@ -20,6 +20,11 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 APP_VERSION = "1.1.1"
 REPO_URL = "https://github.com/Gray-Chan-sh/rime-tts-readback"
 
+# First character of a queue file that is *not* text to read: rime.lua writes it
+# in front of a raw input code ("empty code" commit), and the reader answers with
+# a short tone instead of spelling the code out.
+RAW_CODE_MARK = "\x01"
+
 HOME = Path(os.environ.get("HOME") or Path.home())
 HERE = Path(__file__).resolve().parent
 
@@ -50,6 +55,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "CharByChar": False,
     "ReadDigits": True,
     "ReadEnglish": True,
+    "ReadPunctuation": False,
+    "BeepOnRawCode": True,
     "AppFilterMode": "all",
     "AppFilterList": [],
     "HotKey": "",
@@ -225,6 +232,11 @@ def load_config(path: Optional[Path] = None) -> Dict[str, Any]:
     elif legacy is not None:
         cfg["ReadEnglish"] = _as_bool(legacy, cfg["ReadEnglish"])
 
+    if "ReadPunctuation" in raw:
+        cfg["ReadPunctuation"] = _as_bool(raw.get("ReadPunctuation"), cfg["ReadPunctuation"])
+    if "BeepOnRawCode" in raw:
+        cfg["BeepOnRawCode"] = _as_bool(raw.get("BeepOnRawCode"), cfg["BeepOnRawCode"])
+
     mode = raw.get("AppFilterMode")
     if mode in ("all", "only", "except"):
         cfg["AppFilterMode"] = mode
@@ -255,7 +267,8 @@ def save_config(cfg: Dict[str, Any], path: Optional[Path] = None) -> None:
         pass
     for key in (
         "Voice", "Rate", "IdleMs", "MaxWaitMs", "Volume", "CharByChar",
-        "ReadDigits", "ReadEnglish", "AppFilterMode", "AppFilterList", "HotKey",
+        "ReadDigits", "ReadEnglish", "ReadPunctuation", "BeepOnRawCode",
+        "AppFilterMode", "AppFilterList", "HotKey",
     ):
         obj[key] = cfg[key]
     # Keep older readers working (they only understand IncludeAscii).

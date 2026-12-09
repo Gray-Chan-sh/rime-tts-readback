@@ -99,7 +99,7 @@ echo 'export PATH="$HOME/.rime-tts-readback/bin:$PATH"' >> ~/.zshrc
 
 - **状态**：鼠须管版本、Rime 目录、`rime.lua` 是否安装、打了几个方案补丁、朗读器是否在跑、队列长度；
 - **操作**：一键安装（部署 + 自启）、部署到 Rime、静音/取消静音、启动/停止后台、删除回读、仅重新部署、清空队列；
-- **语音**：语音下拉框（中文语音排在最前）+ 试听、语速、音量、合并窗口、最长等待、逐字朗读、朗读数字、朗读英文；
+- **语音**：语音下拉框（中文语音排在最前）+ 试听、语速、音量、合并窗口、最长等待、逐字朗读、朗读数字、朗读英文、朗读标点名称、空码只响提示音；
 - **程序筛选**：全部 / 仅这些 / 除这些，点「添加程序…」从**正在运行的程序**里带图标多选，列表里存 bundle id；
 - **其它**：登录自启、全局快捷键 `⌃⌥R`（静音/恢复）、打开日志、打开配置、关于。
 
@@ -139,6 +139,8 @@ macOS 直接喂 `AVSpeechUtterance`，不需要。
   "CharByChar": false,
   "ReadDigits": true,
   "ReadEnglish": true,
+  "ReadPunctuation": false,
+  "BeepOnRawCode": true,
   "AppFilterMode": "all",
   "AppFilterList": [],
   "HotKey": ""
@@ -154,6 +156,8 @@ macOS 直接喂 `AVSpeechUtterance`，不需要。
 | `CharByChar` | `false` | `true` 用全角逗号分隔每个字 |
 | `ReadDigits` | `true` | 是否读数字（逐个读） |
 | `ReadEnglish` | `true` | 是否读 ASCII 字母（含鼠须管英文模式下直接敲的字母） |
+| `ReadPunctuation` | `false` | 是否读标点名称（`，`→逗号、`(`→半角左括号） |
+| `BeepOnRawCode` | `true` | 空码原样上屏时只响提示音；`false` = 完全不出声 |
 | `AppFilterMode` / `AppFilterList` | `all` / 空 | `all` / `only` / `except`，列表项写 **bundle id**（如 `com.apple.Safari`）或应用名 |
 | `HotKey` | 空 | `ctrl+alt+r` = 启用 `⌃⌥R` 全局静音/恢复；空 = 关闭。面板里的勾选框会维护它 |
 

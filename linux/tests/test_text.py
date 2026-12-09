@@ -52,6 +52,42 @@ class BuildBodyTest(unittest.TestCase):
         self.assertEqual(text.build_body(""), "")
 
 
+class PunctuationTest(unittest.TestCase):
+    def marked(self, name: str) -> str:
+        return text.MARK_START + name + text.MARK_END
+
+    def test_off_by_default(self):
+        self.assertEqual(text.readable_chars("你好，世界。"), "你好世界")
+
+    def test_full_and_half_width_names(self):
+        self.assertEqual(
+            text.readable_chars("你好，世界。", read_punctuation=True),
+            "你好" + self.marked("逗号") + "世界" + self.marked("句号"),
+        )
+        self.assertEqual(text.readable_chars("(", read_punctuation=True), self.marked("半角左括号"))
+        self.assertEqual(text.readable_chars("（", read_punctuation=True), self.marked("左括号"))
+
+    def test_continuous_body_strips_marks(self):
+        readable = text.readable_chars("中文，括号", read_punctuation=True)
+        self.assertEqual(text.build_body(readable), "中文逗号括号")
+
+    def test_char_by_char_keeps_names_whole(self):
+        readable = text.readable_chars("(a)", read_punctuation=True)
+        self.assertEqual(
+            text.build_body(readable, char_by_char=True),
+            "半角左括号，a，半角右括号",
+        )
+
+    def test_double_ellipsis_and_dash_are_named_once(self):
+        self.assertEqual(
+            text.readable_chars("……——", read_punctuation=True),
+            self.marked("省略号") + self.marked("破折号"),
+        )
+
+    def test_unknown_symbols_are_still_dropped(self):
+        self.assertEqual(text.readable_chars("a→b", read_punctuation=True), "ab")
+
+
 class AsciiOnlyTest(unittest.TestCase):
     def test_true_for_plain_ascii(self):
         self.assertTrue(text.ascii_only("abc 123"))

@@ -98,6 +98,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-ascii", action="store_true", help="do not read ASCII letters or digits")
     p.add_argument("--no-digits", action="store_true", help="do not read digits")
     p.add_argument("--no-english", action="store_true", help="do not read ASCII letters")
+    p.add_argument("--read-punctuation", dest="read_punctuation", action="store_true",
+                   default=None, help="speak punctuation names (， -> 逗号)")
+    p.add_argument("--no-read-punctuation", dest="read_punctuation", action="store_false",
+                   help="drop punctuation (default)")
+    p.add_argument("--no-beep-on-raw-code", action="store_true",
+                   help="stay silent when an empty code commits the raw input")
     p.add_argument("--only-apps", help="comma separated window classes: read only in these")
     p.add_argument("--except-apps", help="comma separated window classes: do not read in these")
     p.add_argument("--hotkey", help='global mute toggle, e.g. "ctrl+alt+r" (X11)')
@@ -135,6 +141,10 @@ def cli_overrides(args: argparse.Namespace) -> Dict[str, Any]:
         ov["ReadDigits"] = False
     if args.no_english:
         ov["ReadEnglish"] = False
+    if args.read_punctuation is not None:
+        ov["ReadPunctuation"] = bool(args.read_punctuation)
+    if args.no_beep_on_raw_code:
+        ov["BeepOnRawCode"] = False
     if args.only_apps is not None:
         ov["AppFilterMode"] = "only"
         ov["AppFilterList"] = _split_list(args.only_apps)
@@ -271,6 +281,8 @@ def describe_check(cfg: Dict[str, Any]) -> None:
     print(f"voice        : {tts.resolve_voice(cfg)}")
     print(f"read digits  : {cfg['ReadDigits']}")
     print(f"read english : {cfg['ReadEnglish']}")
+    print(f"read punct   : {cfg['ReadPunctuation']}")
+    print(f"beep raw code: {cfg['BeepOnRawCode']}")
 
 
 # ---------------------------------------------------------------- main
@@ -340,7 +352,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     log(
         f"watcher started v{APP_VERSION} queue={queue_dir} engine={tts.engine_summary()} "
         f"voice={tts.resolve_voice(cfg)} rate={cfg['Rate']} charByChar={cfg['CharByChar']} "
-        f"digits={cfg['ReadDigits']} english={cfg['ReadEnglish']} vol={cfg['Volume']} "
+        f"digits={cfg['ReadDigits']} english={cfg['ReadEnglish']} "
+        f"punct={cfg['ReadPunctuation']} beepRaw={cfg['BeepOnRawCode']} vol={cfg['Volume']} "
         f"idle={cfg['IdleMs']}ms appFilter={cfg['AppFilterMode']} [{','.join(cfg['AppFilterList'])}] "
         f"hotkey={hotkey_spec or '-'}"
     )
@@ -377,7 +390,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                     log(
                         f"config reloaded: voice={tts.resolve_voice(cfg)} rate={cfg['Rate']} "
                         f"charByChar={cfg['CharByChar']} digits={cfg['ReadDigits']} "
-                        f"english={cfg['ReadEnglish']} vol={cfg['Volume']} idle={cfg['IdleMs']}ms "
+                        f"english={cfg['ReadEnglish']} punct={cfg['ReadPunctuation']} "
+                        f"beepRaw={cfg['BeepOnRawCode']} vol={cfg['Volume']} idle={cfg['IdleMs']}ms "
                         f"appFilter={cfg['AppFilterMode']} [{','.join(cfg['AppFilterList'])}]"
                     )
 
@@ -409,8 +423,26 @@ def main(argv: Optional[List[str]] = None) -> int:
                         f.unlink()
                     except OSError:
                         pass
+                    if text.startswith(c.RAW_CODE_MARK):
+                        # Empty code: rime.lua marked the raw input. Answer with
+                        # a tone, never with the code itself.
+                        code = text[len(c.RAW_CODE_MARK):]
+                        if not cfg["BeepOnRawCode"]:
+                            log(f"silent (raw code) [{code}]")
+                        else:
+                            beep_app = frontmost_app()
+                            if not app_allowed(beep_app, cfg):
+                                log(f"skip beep (app filter '{cfg['AppFilterMode']}') "
+                                    f"app=[{beep_app[0]}/{beep_app[1]}] code=[{code}]")
+                            else:
+                                log(f"beep (raw code) [{code}]")
+                                tts.beep(cfg, log, fake=args.fake)
+                        continue
                     buffer += text
                 last_add = now
+                if not buffer:
+                    since = None
+                    batch_app = ("", "")
 
             if buffer:
                 quiet_ms = (now - last_add) * 1000 if last_add else 9999.0
@@ -424,13 +456,16 @@ def main(argv: Optional[List[str]] = None) -> int:
                     since = None
                     last_add = None
                     batch_app = ("", "")
-                    readable = textmod.readable_chars(raw, cfg["ReadDigits"], cfg["ReadEnglish"])
+                    readable = textmod.readable_chars(
+                        raw, cfg["ReadDigits"], cfg["ReadEnglish"], cfg["ReadPunctuation"]
+                    )
                     if readable:
+                        shown = textmod.strip_marks(readable)
                         if app_allowed(app, cfg):
-                            log(f"read [{readable}] app=[{app[0]}/{app[1]}]")
+                            log(f"read [{shown}] app=[{app[0]}/{app[1]}]")
                             speaker.feed(textmod.build_body(readable, cfg["CharByChar"]))
                         else:
-                            log(f"skip (app filter '{cfg['AppFilterMode']}') app=[{app[0]}/{app[1]}] text=[{readable}]")
+                            log(f"skip (app filter '{cfg['AppFilterMode']}') app=[{app[0]}/{app[1]}] text=[{shown}]")
 
             speaker.tick()
             time.sleep(0.02)

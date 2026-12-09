@@ -229,6 +229,8 @@ class Panel:
         self.charbychar_var = self.tk.BooleanVar(value=False)
         self.digits_var = self.tk.BooleanVar(value=True)
         self.english_var = self.tk.BooleanVar(value=True)
+        self.punct_var = self.tk.BooleanVar(value=False)
+        self.beep_var = self.tk.BooleanVar(value=True)
 
         ttk.Checkbutton(card, text="逐字朗读（每字之间停顿）", variable=self.charbychar_var,
                         command=self._schedule_save).pack(anchor="w")
@@ -236,7 +238,11 @@ class Panel:
                         command=self._schedule_save).pack(anchor="w")
         ttk.Checkbutton(card, text="朗读英文字母（逐字母）", variable=self.english_var,
                         command=self._schedule_save).pack(anchor="w")
-        ttk.Label(card, text="示例：abc123 → a b c 1 2 3；关闭后只读中文。",
+        ttk.Checkbutton(card, text="朗读标点名称（全角/半角）", variable=self.punct_var,
+                        command=self._schedule_save).pack(anchor="w")
+        ttk.Checkbutton(card, text="空码上屏时只响提示音，不读编码", variable=self.beep_var,
+                        command=self._schedule_save).pack(anchor="w")
+        ttk.Label(card, text="示例：abc123 → a b c 1 2 3；标点：，→ 逗号、( → 半角左括号。",
                   foreground="#666666").pack(anchor="w", pady=(4, 0))
 
     def _build_filter(self, parent) -> None:
@@ -314,6 +320,8 @@ class Panel:
         self.charbychar_var.set(bool(cfg["CharByChar"]))
         self.digits_var.set(bool(cfg["ReadDigits"]))
         self.english_var.set(bool(cfg["ReadEnglish"]))
+        self.punct_var.set(bool(cfg["ReadPunctuation"]))
+        self.beep_var.set(bool(cfg["BeepOnRawCode"]))
 
         mode = cfg.get("AppFilterMode", "all")
         self.mode_var.set(MODE_LABELS[MODE_VALUES.index(mode)] if mode in MODE_VALUES else MODE_LABELS[0])
@@ -359,6 +367,8 @@ class Panel:
         cfg["CharByChar"] = bool(self.charbychar_var.get())
         cfg["ReadDigits"] = bool(self.digits_var.get())
         cfg["ReadEnglish"] = bool(self.english_var.get())
+        cfg["ReadPunctuation"] = bool(self.punct_var.get())
+        cfg["BeepOnRawCode"] = bool(self.beep_var.get())
         mode = MODE_VALUES[MODE_LABELS.index(self.mode_var.get())]
         cfg["AppFilterMode"] = mode
         cfg["AppFilterList"] = [self.app_list.get(i) for i in range(self.app_list.size())]

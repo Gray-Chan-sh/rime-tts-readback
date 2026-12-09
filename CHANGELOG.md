@@ -1,5 +1,26 @@
 # Changelog
 
+## 未发布
+
+### 三端
+
+- **空码提示音**：五笔/形码盲打时，没有候选的编码会被 Rime 原样上屏（如 `cfgf`）。
+  `rime.lua` 现在能识别「上屏文本 == 原始编码」（依据：`commit_notifier` 在
+  `Context::Clear()` 之前触发，`ctx.input` 仍可用），并在队列文件前加标记；
+  朗读器只播放一声短提示音，不再逐字母读编码。英文模式逐键上屏的情况已排除。
+  新键 `BeepOnRawCode`（默认 `true`；`false` = 完全不出声）。
+- **标点名称**：新键 `ReadPunctuation`（默认 `false`）。打开后标点读成名称，
+  全角/半角用前缀区分（`，`→逗号、`(`→半角左括号）；逐字模式下多字名称保持整体，
+  不会被拆成单字。
+
+### 平台
+
+- Windows：提示音用生成的 WAV + `SoundPlayer`，随 `Volume` 缩放。
+- macOS：提示音用 `NSSound.beep`。
+- Linux：提示音优先 `paplay` / `pw-play` / `aplay` / `canberra-gtk-play` / `play`，
+  都没有时只写日志。
+- 三端控制面板都加了「朗读标点名称」「空码只响提示音」两个开关。
+
 ## 1.1.1 — 2026-10-27
 
 ### 控制面板

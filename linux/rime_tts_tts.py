@@ -12,9 +12,14 @@ so mute/stop still works while a sentence is being spoken.
 
 from __future__ import annotations
 
+import math
 import re
 import shutil
+import struct
 import subprocess
+import tempfile
+import wave
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from rime_tts_common import run
@@ -162,6 +167,84 @@ def stop_command() -> Optional[List[str]]:
     if detect_engine() == "spd-say" and shutil.which("spd-say"):
         return ["spd-say", "-S"]
     return None
+
+
+# ---------------------------------------------------------------- beep
+#
+# "Empty code" feedback: rime.lua marks a raw-code commit, and the reader plays
+# a short tone instead of spelling the code. speech-dispatcher cannot play
+# tones, so generate a small WAV once and hand it to whatever player exists.
+
+_BEEP_PLAYERS = (
+    ("paplay", ["paplay"]),
+    ("pw-play", ["pw-play"]),
+    ("aplay", ["aplay", "-q"]),
+    ("canberra-gtk-play", ["canberra-gtk-play", "-f"]),
+    ("play", ["play", "-q"]),
+)
+
+
+def _beep_wav(path: Path, volume: int) -> Path:
+    """Write (once) a 70 ms 880 Hz tone; return the path."""
+    try:
+        if path.is_file() and path.stat().st_size > 44:
+            return path
+    except OSError:
+        pass
+    rate = 22050
+    ms = 70
+    peak = int(32767 * 0.55 * max(0, min(100, volume)) / 100.0)
+    frames = int(rate * ms / 1000)
+    fade = int(rate * 0.005)
+    data = bytearray()
+    for i in range(frames):
+        env = 1.0
+        if i < fade:
+            env = i / fade
+        elif i > frames - fade:
+            env = max(0.0, (frames - i) / fade)
+        value = int(peak * env * math.sin(2 * math.pi * 880 * i / rate))
+        data += struct.pack("<h", max(-32768, min(32767, value)))
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        with wave.open(str(tmp), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(rate)
+            wav.writeframes(bytes(data))
+        tmp.replace(path)
+    except (OSError, wave.Error):
+        return path
+    return path
+
+
+def beep(cfg: Dict[str, Any], log, state_dir: Optional[Path] = None, fake: bool = False) -> bool:
+    """Play the raw-code tone. Returns False when no player is available."""
+    volume = max(0, min(100, int(cfg.get("Volume", 100) or 0)))
+    if volume == 0:
+        return True
+    if fake:
+        log("fake-beep (raw code)")
+        return True
+    wav = _beep_wav(Path(state_dir or tempfile.gettempdir()) / ("rime-tts-beep-%d.wav" % volume), volume)
+    for name, base in _BEEP_PLAYERS:
+        exe = shutil.which(name)
+        if not exe:
+            continue
+        cmd = [exe] + base[1:] + [str(wav)]
+        try:
+            subprocess.Popen(
+                cmd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+            return True
+        except OSError:
+            continue
+    log("no audio player for beep (install pulseaudio-utils / alsa-utils)")
+    return False
 
 
 def speak_once(text: str, cfg: Dict[str, Any]) -> bool:

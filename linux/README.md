@@ -170,7 +170,7 @@ rime-tts shutdown                    停掉托盘、面板、朗读器
 - **状态**：前端、Rime 目录、`rime.lua`、补丁、部署、后台、队列、引擎；
 - **操作**：安装/接管、重新部署、静音、启停后台、移除集成、清空队列、打开 Rime 目录；
 - **语音**：下拉选择 + 试听；语速、音量；合并窗口与最长等待；
-- **文本**：逐字朗读、朗读数字、朗读英文；
+- **文本**：逐字朗读、朗读数字、朗读英文、朗读标点名称、空码只响提示音；
 - **程序筛选**：全部 / 仅这些 / 除这些，可一键加入运行中的窗口类，也可手动输入；
 - **启动与快捷键**：登录自启、X11 静音快捷键（留空关闭）；
 - 打开日志/配置、检查报告、关于。
@@ -200,12 +200,17 @@ GNOME 3.26+ 默认不显示传统托盘图标（`Gtk.StatusIcon`）。可以安�
 | `CharByChar` | `false` | 逐字朗读（逗号停顿） |
 | `ReadDigits` | `true` | 朗读 ASCII 数字（逐位） |
 | `ReadEnglish` | `true` | 朗读 ASCII 字母（逐字母） |
+| `ReadPunctuation` | `false` | 朗读标点名称（`，`→逗号、`(`→半角左括号） |
+| `BeepOnRawCode` | `true` | 空码原样上屏时只响提示音；`false` = 完全不出声 |
 | `AppFilterMode` | `all` | `all` / `only` / `except` |
 | `AppFilterList` | `[]` | 窗口类名列表（X11 `WM_CLASS`） |
 | `HotKey` | `""` | 如 `ctrl+alt+r`；空 = 关闭；仅 X11 |
 
 兼容：读取旧配置时如果没有 `ReadDigits` / `ReadEnglish`，回退到 `IncludeAscii`；
 保存时总会写 `IncludeAscii = ReadDigits && ReadEnglish`，旧版朗读器仍能工作。
+
+空码提示音需要一个音频播放器：`paplay`、`pw-play`、`aplay`、`canberra-gtk-play`
+或 sox 的 `play`，任一即可；都没有时只写日志，朗读不受影响。
 
 队列与状态：
 

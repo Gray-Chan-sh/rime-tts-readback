@@ -596,6 +596,8 @@ final class Controller: NSObject, NSMenuDelegate {
               "CharByChar": false,
               "ReadDigits": true,
               "ReadEnglish": true,
+              "ReadPunctuation": false,
+              "BeepOnRawCode": true,
               "AppFilterMode": "all",
               "AppFilterList": []
             }

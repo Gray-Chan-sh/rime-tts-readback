@@ -50,6 +50,16 @@ class ConfigTest(unittest.TestCase):
         self.write({"HotKey": False})
         self.assertEqual(c.load_config(self.path)["HotKey"], "")
 
+    def test_punctuation_and_beep_keys(self):
+        self.write({"ReadPunctuation": True, "BeepOnRawCode": False})
+        cfg = c.load_config(self.path)
+        self.assertTrue(cfg["ReadPunctuation"])
+        self.assertFalse(cfg["BeepOnRawCode"])
+        c.save_config(cfg, self.path)
+        raw = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(raw["ReadPunctuation"], True)
+        self.assertEqual(raw["BeepOnRawCode"], False)
+
     def test_clamping(self):
         self.write({"Rate": 99, "Volume": -5, "IdleMs": -1, "MaxWaitMs": 999999})
         cfg = c.load_config(self.path)

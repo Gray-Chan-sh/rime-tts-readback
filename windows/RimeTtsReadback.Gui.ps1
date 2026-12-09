@@ -739,6 +739,20 @@ $chkEnglish.Checked = $true
 $gbParams.Controls.Add($chkEnglish)
 $tip.SetToolTip($chkEnglish, '是否朗读 ASCII 字母（逐个读：abc → a b c；鼠须管英文模式下直接敲的字母也会读）。关闭后英文仍正常上屏，只是不朗读。')
 
+$chkPunct = New-Object System.Windows.Forms.CheckBox
+$chkPunct.Text = '朗读标点名称'
+$chkPunct.SetBounds(600, 300, 150, 22)
+$chkPunct.Checked = $false
+$gbParams.Controls.Add($chkPunct)
+$tip.SetToolTip($chkPunct, '勾选后把标点读成名称：，→ 逗号、( → 半角左括号。默认关闭，避免整句朗读时太啰嗦。')
+
+$chkBeep = New-Object System.Windows.Forms.CheckBox
+$chkBeep.Text = '空码只响提示音'
+$chkBeep.SetBounds(600, 326, 150, 22)
+$chkBeep.Checked = $true
+$gbParams.Controls.Add($chkBeep)
+$tip.SetToolTip($chkBeep, '空码上屏时（编码没有候选，原样落到文档里）只播放一声提示音，不把编码逐字读出来。取消勾选=完全不出声。')
+
 $chkAuto = New-Object System.Windows.Forms.CheckBox
 $chkAuto.Text = '开机自动启动（托盘）'
 $chkAuto.SetBounds(340, 300, 200, 22)
@@ -953,6 +967,8 @@ function Collect-Config {
         CharByChar    = [bool]$chkCharByChar.Checked
         ReadDigits    = [bool]$chkDigits.Checked
         ReadEnglish   = [bool]$chkEnglish.Checked
+        ReadPunctuation = [bool]$chkPunct.Checked
+        BeepOnRawCode   = [bool]$chkBeep.Checked
         AppFilterMode = (Get-FilterMode)
         AppFilterList = @(Get-FilterList)
         HotKey        = [string]$txtHot.Text
@@ -982,6 +998,8 @@ function Load-ConfigIntoUi {
         elseif ($null -ne $cfg.IncludeAscii) { $chkDigits.Checked = [bool]$cfg.IncludeAscii }
         if ($null -ne $cfg.ReadEnglish)      { $chkEnglish.Checked = [bool]$cfg.ReadEnglish }
         elseif ($null -ne $cfg.IncludeAscii) { $chkEnglish.Checked = [bool]$cfg.IncludeAscii }
+        if ($null -ne $cfg.ReadPunctuation)  { $chkPunct.Checked = [bool]$cfg.ReadPunctuation }
+        if ($null -ne $cfg.BeepOnRawCode)    { $chkBeep.Checked = [bool]$cfg.BeepOnRawCode }
         if ($cfg.AppFilterMode)        { Set-FilterMode ([string]$cfg.AppFilterMode) }
         if ($cfg.AppFilterList)        { $txtFilterList.Text = (@($cfg.AppFilterList) -join ', ') }
         if ($cfg.HotKey)               { $txtHot.Text = [string]$cfg.HotKey }
@@ -1034,6 +1052,8 @@ function Snapshot-Controls {
         CharByChar    = [bool]$chkCharByChar.Checked
         ReadDigits    = [bool]$chkDigits.Checked
         ReadEnglish   = [bool]$chkEnglish.Checked
+        ReadPunctuation = [bool]$chkPunct.Checked
+        BeepOnRawCode   = [bool]$chkBeep.Checked
         AutoStart     = [bool]$chkAuto.Checked
         Watchdog      = [bool]$chkWatch.Checked
         HotKeyEnabled = [bool]$chkHot.Checked
@@ -1045,6 +1065,7 @@ $script:ParamNames = @{
     Voice = '语音'; Rate = '语速'; IdleMs = '触发间隔'; MaxWaitMs = '最长等待'
     Threshold = '静音阈值'; PadMs = '边距'; Volume = '音量'; CharByChar = '逐字朗读'
     ReadDigits = '朗读数字'; ReadEnglish = '朗读英文'
+    ReadPunctuation = '朗读标点'; BeepOnRawCode = '空码提示音'
     AppFilterMode = '筛选模式'; AppFilterList = '筛选列表'; HotKey = '快捷键'; HotKeyEnabled = '启用快捷键'
     AutoStart = '开机自启'; Watchdog = '看门狗'
 }
@@ -1057,7 +1078,7 @@ function Get-ConfigDiff($old, $new) {
         if ($p.Name -eq 'AppFilterList') {
             $os = (@($ov) -join ', '); $ns = (@($nv) -join ', ')
             if ($os -ne $ns) { $diffs.Add("$n : [$os] → [$ns]") }
-        } elseif ($p.Name -in @('CharByChar', 'ReadDigits', 'ReadEnglish', 'AutoStart', 'Watchdog', 'HotKeyEnabled')) {
+        } elseif ($p.Name -in @('CharByChar', 'ReadDigits', 'ReadEnglish', 'ReadPunctuation', 'BeepOnRawCode', 'AutoStart', 'Watchdog', 'HotKeyEnabled')) {
             $ob = if ($ov) { '开' } else { '关' }; $nb = if ($nv) { '开' } else { '关' }
             if ($ob -ne $nb) { $diffs.Add("$n : $ob → $nb") }
         } else {
@@ -1479,6 +1500,8 @@ $cbVoice.Add_SelectedIndexChanged({ Track-Change 'Voice' '语音' ([string]$cbVo
 $chkCharByChar.Add_CheckedChanged({ Track-Change 'CharByChar' '逐字朗读' ([bool]$chkCharByChar.Checked) })
 $chkDigits.Add_CheckedChanged({ Track-Change 'ReadDigits' '朗读数字' ([bool]$chkDigits.Checked) })
 $chkEnglish.Add_CheckedChanged({ Track-Change 'ReadEnglish' '朗读英文' ([bool]$chkEnglish.Checked) })
+$chkPunct.Add_CheckedChanged({ Track-Change 'ReadPunctuation' '朗读标点' ([bool]$chkPunct.Checked) })
+$chkBeep.Add_CheckedChanged({ Track-Change 'BeepOnRawCode' '空码提示音' ([bool]$chkBeep.Checked) })
 $chkAuto.Add_CheckedChanged({ Track-Change 'AutoStart' '开机自启' ([bool]$chkAuto.Checked) })
 $chkWatch.Add_CheckedChanged({ Track-Change 'Watchdog' '看门狗' ([bool]$chkWatch.Checked) })
 $chkHot.Add_CheckedChanged({ Track-Change 'HotKeyEnabled' '启用快捷键' ([bool]$chkHot.Checked) })

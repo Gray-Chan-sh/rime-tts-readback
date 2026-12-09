@@ -42,6 +42,14 @@
   Windows 用定宽 `D19`/`D9` 键，macOS 直接解析整数。
 - 消费：朗读器读完即删；启动时会清掉超过 60 秒的遗留文件。
 - 静音：存在 `tts_off`（Windows `Rime_tts_off`）时 Lua 完全不写。
+- **空码标记**：如果一次 commit 的文本等于原始编码（`ctx.input`）、全是 ASCII 字母/数字、
+  当前没有候选（`ctx:has_menu()` 为假）且非 `ascii_mode`，
+  `rime.lua` 在文件内容前加 `\x01`，朗读器据此只响提示音、不读文本。
+  librime 的 `Context::Commit()` 先调 `commit_notifier_` 再 `Clear()`，回调里 `ctx.input`
+  仍然有效；这一点是判定的依据，不要改成在 `func` 里猜。
+  旧的 `rime.lua` + 新朗读器、或新的 `rime.lua` + 旧朗读器都只是退化成旧行为，不会出错。
+- **标点名称**：文本层用 `\x02<名称>\x03` 包住多字名称，`build_body` 在逐字模式下按
+  整块处理，连续模式则去掉标记。三端实现必须保持一致。
 - 队列目录：Windows `%USERPROFILE%\Rime_tts_queue`，macOS `~/Library/Rime/tts_queue`，
   Linux `<Rime 用户目录>/tts_queue`（fcitx5-rime / ibus-rime / fcitx4-rime 自动探测）。
   `RIME_TTS_DIR` 指向**队列目录本身**（三端都认）；`RIME_USER_DIR` 同时改变 Lua 的基准
@@ -100,6 +108,8 @@ macOS / Windows / Linux 的部署逻辑都会自动升级旧补丁（保留同�
 | `CharByChar` | 全 | `false` | 中文逐字加逗号停顿 |
 | `ReadDigits` | 全 | `true` | 是否读数字（逐位） |
 | `ReadEnglish` | 全 | `true` | 是否读 ASCII 字母（逐字母） |
+| `ReadPunctuation` | 全 | `false` | 标点读名称（`，`→逗号、`(`→半角左括号）；逐字模式下名称不拆开 |
+| `BeepOnRawCode` | 全 | `true` | 空码原样上屏时响提示音；`false` = 不出声（都不读编码） |
 | `IncludeAscii` | 全（兼容） | — | 旧的总开关；新键缺失时用它推导两个新键 |
 | `AppFilterMode` / `AppFilterList` | 全 | `all` / 空 | 程序筛选；列表存 bundle id / 进程名 / X11 WM_CLASS |
 | `HotKey` | 全 | `""` | 静音切换快捷键；Windows/macOS `ctrl+alt+r`（`⌃⌥R`），Linux X11 `ctrl+alt+r` |
@@ -113,6 +123,8 @@ macOS / Windows / Linux 的部署逻辑都会自动升级旧补丁（保留同�
 | 裸数字逐位 | ✅ | ✅ | ✅ |
 | 英文逐字母 | ✅ | ✅（鼠须管英文模式） | ✅（X11 下同左，取决于前端是否补报） |
 | 数字/英文分开开关 | ✅ | ✅ | ✅ |
+| 标点名称朗读 | ✅ | ✅ | ✅ |
+| 空码提示音 | ✅ | ✅（`NSSound.beep`） | ✅（`paplay`/`aplay`/…） |
 | 控制面板 | WinForms | AppKit | Tk |
 | 托盘/菜单栏 | 托盘 | 菜单栏 | GTK3 StatusIcon（X11） |
 | 开机自启 | 启动文件夹 | LaunchAgent | XDG autostart `.desktop` |
@@ -244,6 +256,9 @@ linux/
 - **Electron/AX**：系统 ABC 下的英文想通过辅助功能读取并不可靠；要做得走全局键盘监听
   + 输入监控权限（未实现）。
 - **PowerShell 5.1**：不要用三元运算符、`??`、`-File` 之外的 PS7 语法；CI 只解析不执行。
+- **三端源码的 ASCII 约定**：`Rime_tts_watcher.ps1` 与 `RimeTtsWatcher.swift` 是纯 ASCII，
+  标点名称用码点写（`0x9017` / `\u{9017}`）；加新标点要同时改三端表。`rime_tts_text.py`
+  可以直接写中文，测试也以它为准。
 - **spd-say 的参数**：`-L` = 列语音（`-O` 是输出模块），`-y` = 语音名（`-n` 是连接名），
   `-i` 范围是 -100..100（0 = 默认）。Linux 代码已按此实现；用错会得到一条假语音或无声。
 - **speech-dispatcher 不一定在跑**：只 `which spd-say` 不够，必须用 `spd-say -L` 探测

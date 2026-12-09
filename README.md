@@ -253,7 +253,7 @@ powershell -ExecutionPolicy Bypass -File uninstall.ps1
 - **启用 / 禁用**（同一个按钮）——静音 / 取消静音；禁用时还会停止后台，并让 `rime.lua` 停止写入（通过 `Rime_tts_off` 标志），不会堆积。
 - **删除回读功能**——从 Rime 移除补丁与 `rime.lua`，并重新部署。
 - **仅重新部署**——只跑一次 Rime 重新部署。
-- **参数**——语音（从已装 SAPI 语音中选择，带试听）、`Rate`、`BreakMs`、`IdleMs`、`MaxWaitMs`、`Threshold`、`PadMs`、`Volume`、`CharByChar`、`ReadDigits`、`ReadEnglish`，保存到 `%USERPROFILE%\Rime_tts_config.json`；后台会**热加载**（约 1 秒内生效，无需重启）。
+- **参数**——语音（从已装 SAPI 语音中选择，带试听）、`Rate`、`BreakMs`、`IdleMs`、`MaxWaitMs`、`Threshold`、`PadMs`、`Volume`、`CharByChar`、`ReadDigits`、`ReadEnglish`、`ReadPunctuation`、`BeepOnRawCode`，保存到 `%USERPROFILE%\Rime_tts_config.json`；后台会**热加载**（约 1 秒内生效，无需重启）。
 - **托盘图标**——通知栏的彩色圆点表示回读是否可用（绿=可用，橙=未就绪，灰=已禁用/未安装）。最小化或关闭窗口会缩到托盘；单击图标恢复，右键菜单为 显示窗口 / 启用 / 禁用 / 退出。（Win11 上新图标可能先在"隐藏的图标"里，可在 设置 → 个性化 → 任务栏 → 其他系统托盘图标 里固定。）
 - **全局快捷键**——`Ctrl+Alt+R` 在任意程序里切换启用/禁用。设置时会弹出**按键捕获对话框**：直接按组合键即可，并实时报告是否被占用。
 - **气泡提示**——每个标签、按钮、输入项都有气泡说明。
@@ -302,6 +302,26 @@ GNOME 3.26+ 默认不显示传统托盘图标；此时仍可用面板，或安�
 Wayland 下 `Gtk.StatusIcon`、`XGrabKey` 与窗口类枚举都不可用，会分别降级（不崩溃）：
 面板照常工作，静音可用 `rime-tts on/off` 或 `tts_off` 标志。
 
+## 空码与标点
+
+两个可选项，默认值按「不打扰」设置，都能在控制面板里改：
+
+**空码提示音。** 五笔/形码盲打时，如果编码没有候选，Rime 会把原样输入的编码直接上屏
+（例如 `cfgf`）。这类上屏以前会被逐字母读出来；现在 `rime.lua` 会识别出
+「上屏文本 == 原始编码」，在队列文件前加一个标记，朗读器只播放一声短提示音，**不读编码**。
+判定依据是 librime 的 `commit_notifier` 在 `Context::Clear()` 之前触发，所以回调里
+`ctx.input` 仍是刚才的编码；英文模式（`ascii_mode`）逐键上屏也会相等，已排除。
+选项 `BeepOnRawCode`：`true` = 响一声，`false` = 完全不出声。
+
+**标点名称。** 打开 `ReadPunctuation` 后，标点会读成名称而不是被丢弃：
+`，`→「逗号」、`。`→「句号」、`(`→「半角左括号」、`（`→「左括号」。
+全角/半角用「半角」前缀区分，方便核对上屏的到底是哪一个。逐字模式下，
+「半角左括号」会作为一个整体读，不会被拆成「半…角…左…括…号」。
+默认关闭；关闭时行为与旧版一致（标点直接跳过）。
+
+Linux 的提示音需要一个音频播放器（`paplay`、`pw-play`、`aplay`、`canberra-gtk-play`
+或 sox 的 `play` 任一即可）；都没有时只写日志，不影响朗读。
+
 ## 配置
 
 可以直接改 `windows\Rime_tts_watcher.ps1` 顶部的参数，然后重启朗读器。
@@ -318,11 +338,14 @@ Wayland 下 `Gtk.StatusIcon`、`XGrabKey` 与窗口类枚举都不可用，会�
 | `-CharByChar` | `false` | `true` = 逐字（字间用逗号停顿，约 0.4 秒/字，更慢但便于核对）；`false` = 整句连读 |
 | `-ReadDigits` | `true` | 朗读 ASCII 数字（逐位）；关闭后只跳过数字 |
 | `-ReadEnglish` | `true` | 朗读 ASCII 字母（逐字母）；关闭后只跳过字母 |
+| `-ReadPunctuation` | `false` | 把标点读成名称：`，`→「逗号」、`(`→「半角左括号」；默认关闭，避免整句朗读太啰嗦 |
+| `-BeepOnRawCode` | `true` | 空码原样上屏时只响提示音；`false` = 完全不出声（两种情况都不朗读编码） |
 | `-IncludeAscii` | `true` | 旧版总开关；未显式给出 `-ReadDigits` / `-ReadEnglish` 时作为它们的默认值 |
 | `-AppFilterMode` / `-AppFilterList` | `all` / 空 | 程序筛选：`all` / `only` / `except` |
 
 macOS 与 Linux 读同一个 `config.json`（键名相同：`Voice`、`Rate`、`IdleMs`、`MaxWaitMs`、
-`Volume`、`CharByChar`、`ReadDigits`、`ReadEnglish`、`AppFilterMode`、`AppFilterList`、`HotKey`），
+`Volume`、`CharByChar`、`ReadDigits`、`ReadEnglish`、`ReadPunctuation`、`BeepOnRawCode`、
+`AppFilterMode`、`AppFilterList`、`HotKey`），
 路径都是 `~/.rime-tts-readback/config.json`。
 写入时仍会附带兼容键 `IncludeAscii = ReadDigits && ReadEnglish`，旧版朗读器也能继续工作；
 读取旧配置时若没有 `ReadDigits` / `ReadEnglish`，则回退到 `IncludeAscii`。

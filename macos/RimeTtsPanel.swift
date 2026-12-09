@@ -259,6 +259,8 @@ final class PanelController: NSWindowController, NSWindowDelegate,
     private let charByCharCheck = NSButton()
     private let digitCheck = NSButton()
     private let englishCheck = NSButton()
+    private let punctCheck = NSButton()
+    private let beepCheck = NSButton()
 
     // app filter
     private let filterMode = NSSegmentedControl()
@@ -509,6 +511,16 @@ final class PanelController: NSWindowController, NSWindowDelegate,
         englishCheck.target = self
         englishCheck.action = #selector(toggleChanged)
 
+        punctCheck.setButtonType(.switch)
+        punctCheck.title = "朗读标点名称（全角/半角）"
+        punctCheck.target = self
+        punctCheck.action = #selector(toggleChanged)
+
+        beepCheck.setButtonType(.switch)
+        beepCheck.title = "空码只响提示音"
+        beepCheck.target = self
+        beepCheck.action = #selector(toggleChanged)
+
         let ms1 = smallLabel("ms"); let ms2 = smallLabel("ms")
         let grouping = hstack([label("窗口", size: 12), idleField, ms1,
                                NSView(), label("最长等待", size: 12), maxWaitField, ms2], spacing: 6)
@@ -520,6 +532,7 @@ final class PanelController: NSWindowController, NSWindowDelegate,
             fieldRow("音量", hstack([volumeSlider, volumeValue], spacing: 8)),
             fieldRow("合并", grouping),
             hstack([charByCharCheck, digitCheck, englishCheck], spacing: 16),
+            hstack([punctCheck, beepCheck], spacing: 16),
         ])
     }
 
@@ -732,6 +745,8 @@ final class PanelController: NSWindowController, NSWindowDelegate,
         charByCharCheck.state = c.charByChar ? .on : .off
         digitCheck.state = c.readDigits ? .on : .off
         englishCheck.state = c.readEnglish ? .on : .off
+        punctCheck.state = c.readPunctuation ? .on : .off
+        beepCheck.state = c.beepOnRawCode ? .on : .off
         filterItems = c.appFilterList
         filterTable.reloadData()
         filterMode.selectedSegment = ["all", "only", "except"].firstIndex(of: c.appFilterMode) ?? 0
@@ -750,6 +765,8 @@ final class PanelController: NSWindowController, NSWindowDelegate,
         c.charByChar = charByCharCheck.state == .on
         c.readDigits = digitCheck.state == .on
         c.readEnglish = englishCheck.state == .on
+        c.readPunctuation = punctCheck.state == .on
+        c.beepOnRawCode = beepCheck.state == .on
         c.appFilterMode = ["all", "only", "except"][max(0, min(filterMode.selectedSegment, 2))]
         c.appFilterList = filterItems
         c.hotKey = hotKeyCheck.state == .on ? "ctrl+alt+r" : ""

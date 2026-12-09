@@ -50,6 +50,8 @@ struct Options {
     var charByChar = false
     var readDigits = true
     var readEnglish = true
+    var readPunctuation = false // speak punctuation names
+    var beepOnRawCode = true    // empty code: tone instead of the raw code
     var appFilterMode = "all" // all | only | except
     var appFilterList: [String] = []
 
@@ -61,6 +63,99 @@ struct Options {
 }
 
 var opts = Options()
+
+// ---------------------------------------------------------------- punctuation
+// ASCII-only source on purpose: marks and names are written as code points.
+// Full-width/Chinese marks are unqualified; ASCII marks that also have a
+// full-width form say "ban jiao" (half-width).
+let punctuationNames: [Character: String] = [
+    "\u{FF0C}": "\u{9017}\u{53F7}",
+    "\u{3002}": "\u{53E5}\u{53F7}",
+    "\u{3001}": "\u{987F}\u{53F7}",
+    "\u{FF1B}": "\u{5206}\u{53F7}",
+    "\u{FF1A}": "\u{5192}\u{53F7}",
+    "\u{FF1F}": "\u{95EE}\u{53F7}",
+    "\u{FF01}": "\u{53F9}\u{53F7}",
+    "\u{201C}": "\u{5DE6}\u{5F15}\u{53F7}",
+    "\u{201D}": "\u{53F3}\u{5F15}\u{53F7}",
+    "\u{2018}": "\u{5DE6}\u{5355}\u{5F15}\u{53F7}",
+    "\u{2019}": "\u{53F3}\u{5355}\u{5F15}\u{53F7}",
+    "\u{FF08}": "\u{5DE6}\u{62EC}\u{53F7}",
+    "\u{FF09}": "\u{53F3}\u{62EC}\u{53F7}",
+    "\u{300A}": "\u{5DE6}\u{4E66}\u{540D}\u{53F7}",
+    "\u{300B}": "\u{53F3}\u{4E66}\u{540D}\u{53F7}",
+    "\u{3010}": "\u{5DE6}\u{65B9}\u{62EC}\u{53F7}",
+    "\u{3011}": "\u{53F3}\u{65B9}\u{62EC}\u{53F7}",
+    "\u{3014}": "\u{5DE6}\u{516D}\u{89D2}\u{62EC}\u{53F7}",
+    "\u{3015}": "\u{53F3}\u{516D}\u{89D2}\u{62EC}\u{53F7}",
+    "\u{300C}": "\u{5DE6}\u{76F4}\u{89D2}\u{5F15}\u{53F7}",
+    "\u{300D}": "\u{53F3}\u{76F4}\u{89D2}\u{5F15}\u{53F7}",
+    "\u{300E}": "\u{5DE6}\u{53CC}\u{76F4}\u{89D2}\u{5F15}\u{53F7}",
+    "\u{300F}": "\u{53F3}\u{53CC}\u{76F4}\u{89D2}\u{5F15}\u{53F7}",
+    "\u{3008}": "\u{5DE6}\u{5C16}\u{62EC}\u{53F7}",
+    "\u{3009}": "\u{53F3}\u{5C16}\u{62EC}\u{53F7}",
+    "\u{2026}": "\u{7701}\u{7565}\u{53F7}",
+    "\u{2014}": "\u{7834}\u{6298}\u{53F7}",
+    "\u{FF5E}": "\u{6CE2}\u{6D6A}\u{53F7}",
+    "\u{00B7}": "\u{95F4}\u{9694}\u{53F7}",
+    "\u{FF05}": "\u{767E}\u{5206}\u{53F7}",
+    "\u{FF03}": "\u{4E95}\u{53F7}",
+    "\u{FF20}": "\u{0061}\u{0074}\u{0020}\u{7B26}\u{53F7}",
+    "\u{FF06}": "\u{548C}\u{53F7}",
+    "\u{FF0A}": "\u{661F}\u{53F7}",
+    "\u{FF0B}": "\u{52A0}\u{53F7}",
+    "\u{FF0D}": "\u{51CF}\u{53F7}",
+    "\u{FF1D}": "\u{7B49}\u{53F7}",
+    "\u{FF0F}": "\u{659C}\u{6760}",
+    "\u{FF3C}": "\u{53CD}\u{659C}\u{6760}",
+    "\u{FF5C}": "\u{7AD6}\u{7EBF}",
+    "\u{FF1C}": "\u{5C0F}\u{4E8E}\u{53F7}",
+    "\u{FF1E}": "\u{5927}\u{4E8E}\u{53F7}",
+    "\u{FF3F}": "\u{4E0B}\u{5212}\u{7EBF}",
+    "\u{FF3E}": "\u{5C16}\u{53F7}",
+    "\u{FFE5}": "\u{4EBA}\u{6C11}\u{5E01}\u{7B26}\u{53F7}",
+    "\u{FF04}": "\u{7F8E}\u{5143}\u{7B26}\u{53F7}",
+    "\u{FF02}": "\u{53CC}\u{5F15}\u{53F7}",
+    "\u{FF07}": "\u{5355}\u{5F15}\u{53F7}",
+    "\u{002C}": "\u{534A}\u{89D2}\u{9017}\u{53F7}",
+    "\u{002E}": "\u{534A}\u{89D2}\u{53E5}\u{53F7}",
+    "\u{003B}": "\u{534A}\u{89D2}\u{5206}\u{53F7}",
+    "\u{003A}": "\u{534A}\u{89D2}\u{5192}\u{53F7}",
+    "\u{003F}": "\u{534A}\u{89D2}\u{95EE}\u{53F7}",
+    "\u{0021}": "\u{534A}\u{89D2}\u{53F9}\u{53F7}",
+    "\u{0022}": "\u{534A}\u{89D2}\u{53CC}\u{5F15}\u{53F7}",
+    "\u{0027}": "\u{534A}\u{89D2}\u{5355}\u{5F15}\u{53F7}",
+    "\u{0028}": "\u{534A}\u{89D2}\u{5DE6}\u{62EC}\u{53F7}",
+    "\u{0029}": "\u{534A}\u{89D2}\u{53F3}\u{62EC}\u{53F7}",
+    "\u{005B}": "\u{534A}\u{89D2}\u{5DE6}\u{65B9}\u{62EC}\u{53F7}",
+    "\u{005D}": "\u{534A}\u{89D2}\u{53F3}\u{65B9}\u{62EC}\u{53F7}",
+    "\u{007B}": "\u{534A}\u{89D2}\u{5DE6}\u{82B1}\u{62EC}\u{53F7}",
+    "\u{007D}": "\u{534A}\u{89D2}\u{53F3}\u{82B1}\u{62EC}\u{53F7}",
+    "\u{003C}": "\u{534A}\u{89D2}\u{5C0F}\u{4E8E}\u{53F7}",
+    "\u{003E}": "\u{534A}\u{89D2}\u{5927}\u{4E8E}\u{53F7}",
+    "\u{002F}": "\u{534A}\u{89D2}\u{659C}\u{6760}",
+    "\u{005C}": "\u{534A}\u{89D2}\u{53CD}\u{659C}\u{6760}",
+    "\u{007C}": "\u{534A}\u{89D2}\u{7AD6}\u{7EBF}",
+    "\u{0040}": "\u{534A}\u{89D2}\u{0020}\u{0061}\u{0074}\u{0020}\u{7B26}\u{53F7}",
+    "\u{0023}": "\u{534A}\u{89D2}\u{4E95}\u{53F7}",
+    "\u{0024}": "\u{534A}\u{89D2}\u{7F8E}\u{5143}\u{7B26}\u{53F7}",
+    "\u{0025}": "\u{534A}\u{89D2}\u{767E}\u{5206}\u{53F7}",
+    "\u{005E}": "\u{534A}\u{89D2}\u{5C16}\u{53F7}",
+    "\u{0026}": "\u{534A}\u{89D2}\u{548C}\u{53F7}",
+    "\u{002A}": "\u{534A}\u{89D2}\u{661F}\u{53F7}",
+    "\u{002D}": "\u{534A}\u{89D2}\u{51CF}\u{53F7}",
+    "\u{005F}": "\u{534A}\u{89D2}\u{4E0B}\u{5212}\u{7EBF}",
+    "\u{003D}": "\u{534A}\u{89D2}\u{7B49}\u{53F7}",
+    "\u{002B}": "\u{534A}\u{89D2}\u{52A0}\u{53F7}",
+    "\u{007E}": "\u{534A}\u{89D2}\u{6CE2}\u{6D6A}\u{53F7}",
+    "\u{0060}": "\u{53CD}\u{5F15}\u{53F7}",
+    "\u{00A5}": "\u{65E5}\u{5143}\u{7B26}\u{53F7}",
+    "\u{20AC}": "\u{6B27}\u{5143}\u{7B26}\u{53F7}",
+    "\u{00A3}": "\u{82F1}\u{9551}\u{7B26}\u{53F7}",
+]
+let markStart: Character = "\u{2}"
+let markEnd: Character = "\u{3}"
+let rawCodeMark: Character = "\u{1}"
 
 func usage() {
     print("""
@@ -77,6 +172,8 @@ func usage() {
       --no-ascii            do not read ASCII letters or digits
       --no-digits           do not read digits
       --no-english          do not read ASCII letters
+      --read-punctuation    speak punctuation names (full-width comma -> comma name)
+      --no-beep-on-raw-code stay silent when an empty code commits the raw input
       --only-apps <list>    comma separated bundle ids / app names
       --except-apps <list>  comma separated bundle ids / app names
       --queue <dir>         queue directory        (default \(opts.queueDir))
@@ -110,6 +207,9 @@ while ai < argv.count {
     case "--no-ascii":     opts.readDigits = false; opts.readEnglish = false
     case "--no-digits":    opts.readDigits = false
     case "--no-english":   opts.readEnglish = false
+    case "--read-punctuation":    opts.readPunctuation = true
+    case "--no-read-punctuation": opts.readPunctuation = false
+    case "--no-beep-on-raw-code": opts.beepOnRawCode = false
     case "--only-apps":
         opts.appFilterMode = "only"
         opts.appFilterList = argValue(argv, &ai).split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -132,6 +232,10 @@ while ai < argv.count {
     }
     ai += 1
 }
+
+// Command-line defaults, restored when the config file drops one of the new keys.
+let defaultReadPunctuation = opts.readPunctuation
+let defaultBeepOnRawCode = opts.beepOnRawCode
 
 // ---------------------------------------------------------------- app plumbing
 
@@ -257,6 +361,10 @@ func applyConfig() {
     let legacyAscii = bool("IncludeAscii")
     if let v = bool("ReadDigits")  { opts.readDigits = v } else if let v = legacyAscii { opts.readDigits = v }
     if let v = bool("ReadEnglish") { opts.readEnglish = v } else if let v = legacyAscii { opts.readEnglish = v }
+    opts.readPunctuation = defaultReadPunctuation
+    opts.beepOnRawCode = defaultBeepOnRawCode
+    if let v = bool("ReadPunctuation") { opts.readPunctuation = v }
+    if let v = bool("BeepOnRawCode") { opts.beepOnRawCode = v }
     if let v = obj["AppFilterMode"] as? String, !v.isEmpty { opts.appFilterMode = v }
     if let v = obj["AppFilterList"] as? [String] { opts.appFilterList = v }
     if let v = obj["VoiceLanguage"] as? String, !v.isEmpty { _ = v } // reserved
@@ -287,7 +395,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
 
     func applyVoiceAndRate() {
         voice = resolveVoice(opts.voice)
-        log("voice=\(voice?.name ?? "?") [\(voice?.language ?? "?")] rate=\(opts.rate) charByChar=\(opts.charByChar) vol=\(opts.volume) idle=\(opts.idleMs)ms maxWait=\(opts.maxWaitMs)ms appFilter=\(opts.appFilterMode) [\(opts.appFilterList.joined(separator: ","))]")
+        log("voice=\(voice?.name ?? "?") [\(voice?.language ?? "?")] rate=\(opts.rate) charByChar=\(opts.charByChar) digits=\(opts.readDigits) english=\(opts.readEnglish) punct=\(opts.readPunctuation) beepRaw=\(opts.beepOnRawCode) vol=\(opts.volume) idle=\(opts.idleMs)ms maxWait=\(opts.maxWaitMs)ms appFilter=\(opts.appFilterMode) [\(opts.appFilterList.joined(separator: ","))]")
     }
 
     private func speechRate() -> Float {
@@ -379,6 +487,7 @@ func pendingFiles() -> [String] {
 
 func readableChars(_ text: String) -> String {
     var out = ""
+    var lastName = ""
     for ch in text {
         if ch.isWhitespace {
             // keep a single word break between ASCII letters ("hello world"),
@@ -386,15 +495,52 @@ func readableChars(_ text: String) -> String {
             if let last = out.last, last.isASCII, last.isLetter, !out.hasSuffix(" ") {
                 out.append(" ")
             }
+            lastName = ""
             continue
         }
-        if !(ch.isLetter || ch.isNumber) { continue }
-        let ascii = ch.unicodeScalars.allSatisfy { $0.value < 128 }
-        if ascii && ch.isLetter && !opts.readEnglish { continue }
-        if ascii && ch.isNumber && !opts.readDigits { continue }
-        out.append(ch)
+        if ch.isLetter || ch.isNumber {
+            let ascii = ch.unicodeScalars.allSatisfy { $0.value < 128 }
+            if ascii && ch.isLetter && !opts.readEnglish { continue }
+            if ascii && ch.isNumber && !opts.readDigits { continue }
+            out.append(ch)
+            lastName = ""
+            continue
+        }
+        if opts.readPunctuation, let name = punctuationNames[ch] {
+            // A run of the same mark ("......"): say the name once, not twice.
+            if name != lastName {
+                out.append(markStart)
+                out.append(name)
+                out.append(markEnd)
+                lastName = name
+            }
+        }
     }
     return out.trimmingCharacters(in: .whitespaces)
+}
+
+/// Character-by-character units: a marked punctuation name stays in one piece.
+func splitTokens(_ readable: String) -> [String] {
+    let chars = Array(readable)
+    var tokens: [String] = []
+    var i = 0
+    while i < chars.count {
+        if chars[i] == markStart {
+            var j = i + 1
+            while j < chars.count && chars[j] != markEnd { j += 1 }
+            tokens.append(String(chars[(i + 1)..<j]))
+            i = j + 1
+        } else {
+            tokens.append(String(chars[i]))
+            i += 1
+        }
+    }
+    return tokens
+}
+
+func stripMarks(_ readable: String) -> String {
+    readable.replacingOccurrences(of: String(markStart), with: "")
+        .replacingOccurrences(of: String(markEnd), with: "")
 }
 
 func buildBody(_ readable: String) -> String {
@@ -402,13 +548,13 @@ func buildBody(_ readable: String) -> String {
     // "SAPI repeats the last syllable around <break>" trap. A full-width comma
     // is used for the per-character pause.
     if opts.charByChar {
-        return readable.map { String($0) }.joined(separator: "\u{FF0C}")
+        return splitTokens(readable).joined(separator: "\u{FF0C}")
     }
     // Spell out ASCII letter/digit runs: "abc12" -> "a b c 1 2". Separate letters
     // as well as digits, so the voice never turns a run into a word or a number.
     var out = ""
     var previousWasAscii = false
-    for ch in readable {
+    for ch in stripMarks(readable) {
         let asciiAlnum = ch.isASCII && (ch.isLetter || ch.isNumber)
         if asciiAlnum && previousWasAscii {
             out.append(" ")
@@ -551,9 +697,24 @@ let timer = Timer(timeInterval: 0.02, repeats: true) { _ in
         for f in files {
             let text = (try? String(contentsOfFile: f, encoding: .utf8)) ?? ""
             try? fm.removeItem(atPath: f)
+            if text.hasPrefix(String(rawCodeMark)) {
+                // Empty code: rime.lua marked the raw input. A tone, never the code.
+                let code = String(text.dropFirst())
+                let beepApp = frontmostApp()
+                if !opts.beepOnRawCode {
+                    log("silent (raw code) [\(code)]")
+                } else if !appAllowed(beepApp) {
+                    log("skip beep (app filter '\(opts.appFilterMode)') app=[\(beepApp.bundle)/\(beepApp.name)] code=[\(code)]")
+                } else {
+                    log("beep (raw code) [\(code)]")
+                    if opts.fake { log("fake-beep") } else { NSSound.beep() }
+                }
+                continue
+            }
             if !text.isEmpty { buffer += text }
         }
         lastAdd = Date()
+        if buffer.isEmpty { since = nil; batchApp = ("", "") }
     }
 
     if buffer.isEmpty { return }
@@ -579,10 +740,10 @@ let timer = Timer(timeInterval: 0.02, repeats: true) { _ in
     let readable = readableChars(raw)
     if readable.isEmpty { return }
     if !appAllowed(app) {
-        log("skip (app filter '\(opts.appFilterMode)') app=[\(app.bundle)/\(app.name)] text=[\(readable)]")
+        log("skip (app filter '\(opts.appFilterMode)') app=[\(app.bundle)/\(app.name)] text=[\(stripMarks(readable))]")
         return
     }
-    log("read [\(readable)] app=[\(app.bundle)]")
+    log("read [\(stripMarks(readable))] app=[\(app.bundle)]")
     speaker.feed(buildBody(readable))
 }
 RunLoop.main.add(timer, forMode: .common)

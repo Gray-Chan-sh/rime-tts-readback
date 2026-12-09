@@ -94,6 +94,11 @@ local BASE      = default_base()
 local QUEUE_DIR = os.getenv("RIME_TTS_DIR") or (BASE .. SEP .. (IS_WIN and "Rime_tts_queue" or "tts_queue"))
 local OFF_FILE  = BASE .. SEP .. (IS_WIN and "Rime_tts_off" or "tts_off")
 
+-- Written in front of a commit that is just the raw input code (the "empty code"
+-- case: no candidate, so the engine commits what you typed). The reader sees the
+-- sentinel, plays a short tone instead, and does not speak the code.
+local RAW_CODE = "\1"
+
 local seq = 0
 
 local function muted()
@@ -149,7 +154,22 @@ local function on_commit(ctx)
     if muted() then
       return
     end
-    write_queue(ctx:get_commit_text())
+    local text = ctx:get_commit_text()
+    -- Commit of the untouched input: every segment had no candidate, so the
+    -- engine fell back to the raw code. commit_notifier fires *before*
+    -- Context::Clear(), so ctx.input is still available here. ASCII mode
+    -- commits one key at a time and legitimately equals the input, so skip it.
+    local input = ctx.input
+    -- Only letter/digit codes qualify: that keeps punctuation that happens to
+    -- map to itself (e.g. '@') from being mistaken for an empty code.
+    if text and text ~= "" and input and input ~= "" and input == text
+       and text:match("^[A-Za-z0-9]+$")
+       and not ctx:has_menu()
+       and not ctx:get_option("ascii_mode") then
+      write_queue(RAW_CODE .. text)
+      return
+    end
+    write_queue(text)
   end)
 end
 

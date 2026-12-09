@@ -287,7 +287,8 @@ does everything without editing files by hand:
 - **仅重新部署** — runs a Rime redeploy on its own.
 - **Parameters** — voice (picked from the installed SAPI voices, with a preview button),
   `Rate`, `BreakMs`, `IdleMs`, `MaxWaitMs`, `Threshold`, `PadMs`, `Volume`, `CharByChar`,
-  `ReadDigits`, `ReadEnglish`, saved to `%USERPROFILE%\Rime_tts_config.json`; the reader
+  `ReadDigits`, `ReadEnglish`, `ReadPunctuation`, `BeepOnRawCode`, saved to
+  `%USERPROFILE%\Rime_tts_config.json`; the reader
   hot-reloads it (~1 s, no restart needed).
 - **Tray icon** — a colour-coded dot in the notification area shows whether readback is
   available (green = available, orange = not ready, grey = disabled / not installed).
@@ -359,6 +360,28 @@ or install an AppIndicator extension. Under Wayland, `Gtk.StatusIcon`, `XGrabKey
 enumeration are unavailable and degrade independently: the panel still works, and mute remains
 available through `rime-tts on/off` or the `tts_off` flag.
 
+## Empty codes and punctuation
+
+Two optional behaviours, both off/on in the least intrusive way by default and both
+available from the control panel:
+
+**Tone for an empty code.** With Wubi or another shape-based schema, a code with no
+candidates is committed verbatim (e.g. `cfgf`). That commit used to be spelled out letter
+by letter. `rime.lua` now recognises "commit text == raw input" and marks the queue file;
+the reader plays a short tone instead of reading the code. This works because librime's
+`commit_notifier` fires *before* `Context::Clear()`, so `ctx.input` still holds the code;
+ASCII mode commits key by key and is excluded. `BeepOnRawCode`: `true` = tone,
+`false` = no sound.
+
+**Punctuation names.** With `ReadPunctuation` on, marks are spoken instead of dropped:
+`，` becomes the Chinese word for comma, `(` "half-width left paren", `（` "left paren".
+Half-width forms carry a "half-width" prefix so you can hear which one reached the
+document. In character-by-character mode a multi-character name stays one unit. Off by
+default; when off, punctuation is skipped exactly as before.
+
+On Linux the tone needs one of `paplay`, `pw-play`, `aplay`, `canberra-gtk-play` or sox
+`play`; without one the reader only logs it.
+
 ## Configuration
 
 Edit the parameters at the top of `windows\Rime_tts_watcher.ps1`, then restart the watcher.
@@ -376,11 +399,14 @@ and the reader hot-reloads it.)
 | `-CharByChar` | `false` | `true` = per-character (characters separated by a comma pause, ~0.4 s each, slower); `false` = whole phrase |
 | `-ReadDigits` | `true` | speak ASCII digits (one by one); when off, digits are skipped only |
 | `-ReadEnglish` | `true` | speak ASCII letters (spelled out); when off, letters are skipped only |
+| `-ReadPunctuation` | `false` | speak punctuation names (full-width comma -> "comma", `(` -> "half-width left paren"); off by default to keep prose quiet |
+| `-BeepOnRawCode` | `true` | empty code: play a short tone; `false` = stay silent (the code is never read either way) |
 | `-IncludeAscii` | `true` | legacy master switch; used as the default for `-ReadDigits` / `-ReadEnglish` when those are not given |
 | `-AppFilterMode` / `-AppFilterList` | `all` / empty | program filter: `all` / `only` / `except` |
 
 macOS and Linux read the same `config.json` (same keys: `Voice`, `Rate`, `IdleMs`, `MaxWaitMs`,
-`Volume`, `CharByChar`, `ReadDigits`, `ReadEnglish`, `AppFilterMode`, `AppFilterList`, `HotKey`) at
+`Volume`, `CharByChar`, `ReadDigits`, `ReadEnglish`, `ReadPunctuation`, `BeepOnRawCode`,
+`AppFilterMode`, `AppFilterList`, `HotKey`) at
 `~/.rime-tts-readback/config.json`. Writes also include the compatibility key
 `IncludeAscii = ReadDigits && ReadEnglish` so older readers keep working; when reading an older
 config without the two new keys they fall back to `IncludeAscii`.

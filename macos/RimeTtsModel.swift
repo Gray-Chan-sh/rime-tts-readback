@@ -50,6 +50,8 @@ struct ReadbackConfig {
     var maxWaitMs = 200          // hard upper bound
     var readDigits = true        // report/filter 0-9
     var readEnglish = true       // report/filter ASCII letters
+    var readPunctuation = false  // speak punctuation names
+    var beepOnRawCode = true     // empty code: tone instead of the raw code
     var volume = 100             // 0..100
     var charByChar = false
     var appFilterMode = "all"    // all | only | except
@@ -82,6 +84,8 @@ struct ReadbackConfig {
         let legacyAscii = bool("IncludeAscii")
         if let v = bool("ReadDigits") { c.readDigits = v } else if let v = legacyAscii { c.readDigits = v }
         if let v = bool("ReadEnglish") { c.readEnglish = v } else if let v = legacyAscii { c.readEnglish = v }
+        if let v = bool("ReadPunctuation") { c.readPunctuation = v }
+        if let v = bool("BeepOnRawCode") { c.beepOnRawCode = v }
         if let v = obj["AppFilterMode"] as? String, ["all", "only", "except"].contains(v) { c.appFilterMode = v }
         if let v = obj["AppFilterList"] as? [String] { c.appFilterList = v }
         if let v = obj["HotKey"] as? String { c.hotKey = v }
@@ -104,6 +108,8 @@ struct ReadbackConfig {
         obj["CharByChar"] = charByChar
         obj["ReadDigits"] = readDigits
         obj["ReadEnglish"] = readEnglish
+        obj["ReadPunctuation"] = readPunctuation
+        obj["BeepOnRawCode"] = beepOnRawCode
         // keep the old key pointing at the conservative "both" for older builds
         obj["IncludeAscii"] = readDigits && readEnglish
         obj["AppFilterMode"] = appFilterMode
